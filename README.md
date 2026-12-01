@@ -310,8 +310,20 @@ or admin.
 | `list_job_candidates` | One posting's applicants with stage, CV score and AI criteria fit, no contact details (ATS admin or hiring) |
 | `list_onboarding_candidates` | E-onboarding candidates with stage and who has to act next (`ONBOARDING_READ`, `_ADD` or `_APPROVE`, own branches) |
 
+### Calendar
+
+The unified Teamso calendar (`CALENDAR_READ`, calendar module on). The API decides what you see: a scope you
+cannot use is answered as your own calendar, and a leave whose type is hidden from you comes only as "İzinli".
+No tool returns or creates the calendar subscription (ICS) link.
+
+| Tool | Description |
+|------|-------------|
+| `calendar_layers` | The layers you see (leave, holidays, events, reminders and the other modules' dated records) with their scopes (`me`, `team`, `all`) and what you may create |
+| `calendar_events` | Your calendar by day: default today and the next 7 days, at most 92 days; `scope`, `layers` (codes from `calendar_layers`) and `person` for one colleague |
+| `add_reminder` | Add a personal reminder (title, day, optional time, notify 0, 10, 60 or 1440 minutes before; preview, then `confirm: true`) |
+
 Every write above changes nothing until you agree: the ones without an SMS code return a preview until
-`confirm: true`, the SMS-protected ones (`approve_my_timesheet`, `create_expense`) preview, send the code only with
+`confirm: true` (also `add_reminder`), the SMS-protected ones (`approve_my_timesheet`, `create_expense`) preview, send the code only with
 `send_sms_code: true` and act only with `otp_code`. The API applies your own Teamso permissions to every call and
 writes each change to the activity log with `actor: mcp`.
 
@@ -421,6 +433,7 @@ tools a server offers, as a comma-separated list. Default: all tools.
 | `expense` | `list_expense_types`, `list_my_expenses`, `create_expense` |
 | `ats` | `list_job_postings`, `list_job_candidates` |
 | `onboarding` | `list_onboarding_candidates` |
+| `calendar` | `calendar_layers`, `calendar_events`, `add_reminder` |
 | `api` | `find_api_endpoints`, `list_api_modules`, `describe_api_endpoint`, `call_api_read`, `call_api_write`, `request_sms_code` |
 
 An unknown toolset name stops the server with the list of valid names.

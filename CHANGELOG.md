@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased (1.8.0)
+
+The calendar tools call `GET /calendar/layers`, `GET /calendar/events` (TMS-5590) and `POST /calendar/entries`
+(TMS-5593), new in the Teamso API with the calendar epic (TMS-5589). Against an older API, or with the calendar
+module switched off, they answer with the API's error.
+
+### Added
+
+- A `calendar` toolset (TMS-5601) for "what is in my calendar this week" ("bu hafta takvimimde ne var", "yarın
+  toplantım var mı", "önümüzdeki hafta ekibimde kim izinli"):
+  - `calendar_events`, read only: the caller's calendar grouped by day (`GET /calendar/events`), default today and
+    the next 7 days, at most 92 days (`end` is included; the tool sends the API its exclusive end). `scope` `me`
+    (default), `team` or `all`; a scope the caller cannot use is answered as `me` and said so. `layers` takes codes
+    from `GET /calendar/layers` (no fixed list in the package; codes the caller cannot see are skipped and listed).
+    `person` keeps one colleague of the scope (Turkish-insensitive, any word order or initials; scope `team` by
+    default) and asks the API again for that person only when the list was cut. Each record is listed once, on its
+    first day in the range, with its days, times, person, status (`CONFIRMED`, `PENDING`), place and small details;
+    `truncated` and `failedLayers` are passed on. A masked leave carries only the person, the dates and "İzinli".
+  - `calendar_layers`, read only: the layers the caller sees with their scopes and default state, the usable scopes,
+    what the caller may create and the time zone.
+  - `add_reminder` (additive write): a personal reminder (`kind: REMINDER`, all day or at a time, notify 0, 10, 60
+    or 1440 minutes before; an all day reminder counts from 09:00). Without `confirm: true` it previews (and checks
+    that the caller may create reminders); with it the reminder is saved. Past moments are flagged.
+- 403 `MODULE_DISABLED`, `CALENDAR_RANGE_TOO_LONG` and the reminder refusals (500 upcoming reminders, support
+  session) are explained in plain words. No tool returns or creates the subscription (ICS) link.
+- The server instructions name the calendar tools and their Turkish words.
+
+### Changed
+
+- `TOOL_NAMES` lists the calendar tools after `list_onboarding_candidates`, before the generic API tools.
+
 ## 1.7.0 (2026-11-23)
 
 Some endpoints these tools call are new: `GET /payroll/me/payslip-view` and `GET /payroll/payslip-view/{id}`
