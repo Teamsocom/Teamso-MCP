@@ -60,6 +60,10 @@ import type {
   TeamsoAttendanceStatus,
   TeamsoExpenseGroupPage,
   TeamsoExpenseLimitCheck,
+  TeamsoCalendarEntry,
+  TeamsoCalendarEntryRequest,
+  TeamsoCalendarEvents,
+  TeamsoCalendarLayers,
   TeamsoExpenseReceiptRequest,
   TeamsoExpenseType,
   TeamsoJobCandidate,
@@ -1077,6 +1081,39 @@ export class TeamsoClient {
       },
       signal,
     });
+  }
+
+  // --------------------------------------------------------- calendar (TMS-5601)
+
+  /** The calendar layers and scopes the caller may use and what they may create (`GET /calendar/layers`). */
+  async getCalendarLayers(signal?: AbortSignal): Promise<TeamsoCalendarLayers> {
+    return (await this.call<TeamsoCalendarLayers>('GET', '/calendar/layers', { signal })) ?? {};
+  }
+
+  /**
+   * Calendar records of `[start, end)` (`end` excluded, at most 92 days) in `scope` (`ME`, `TEAM`, `ALL`; one the
+   * caller cannot use is answered as `ME`), of `layers` (blank = the caller's defaults) and, narrowing only, `userIds`
+   * (`GET /calendar/events`).
+   */
+  async listCalendarEvents(
+    params: { start: string; end: string; scope?: string; layers?: string[]; userIds?: string[] },
+    signal?: AbortSignal,
+  ): Promise<TeamsoCalendarEvents> {
+    return (await this.call<TeamsoCalendarEvents>('GET', '/calendar/events', {
+      query: {
+        start: params.start,
+        end: params.end,
+        scope: params.scope,
+        layers: params.layers?.length ? params.layers.join(',') : undefined,
+        userIds: params.userIds?.length ? params.userIds : undefined,
+      },
+      signal,
+    })) ?? {};
+  }
+
+  /** Creates an event or a personal reminder owned by the caller (`POST /calendar/entries`). */
+  async createCalendarEntry(request: TeamsoCalendarEntryRequest, signal?: AbortSignal): Promise<TeamsoCalendarEntry> {
+    return (await this.call<TeamsoCalendarEntry>('POST', '/calendar/entries', { body: request, signal })) ?? {};
   }
 
   // ------------------------------------------------------------ API catalog

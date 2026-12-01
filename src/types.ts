@@ -1473,3 +1473,89 @@ export interface TeamsoOnboarding {
   hasTransferFailure?: boolean;
   startDateHistory?: Array<{ id?: string; startDate?: string | null }> | null;
 }
+
+// ------------------------------------------------------- calendar (TMS-5601)
+
+/** GET /calendar/layers: the layers the caller sees and what they may create. */
+export interface TeamsoCalendarLayers {
+  layers?: Array<{
+    code?: string;
+    scopes?: string[] | null;
+    defaultOn?: boolean;
+    inFeed?: boolean;
+  }> | null;
+  /** Union of the usable scopes (`ME`, `TEAM`, `ALL`; everyone has `ME`). */
+  scopes?: string[] | null;
+  canCreate?: Record<string, boolean | null> | null;
+  zone?: string | null;
+}
+
+/**
+ * One record of GET /calendar/events. Days are `yyyy-MM-dd` (all day, end inclusive), times
+ * `yyyy-MM-dd'T'HH:mm:ss` in company wall clock. A masked record carries only the person, the dates and "İzinli".
+ */
+export interface TeamsoCalendarItem {
+  id?: string;
+  layer?: string;
+  sourceId?: string | null;
+  title?: string | null;
+  allDay?: boolean;
+  start?: string | null;
+  end?: string | null;
+  userId?: string | null;
+  userName?: string | null;
+  userPhoto?: string | null;
+  status?: string | null;
+  masked?: boolean;
+  sensitive?: boolean;
+  route?: string | null;
+  editable?: boolean;
+  location?: string | null;
+  description?: string | null;
+  updatedAt?: number | null;
+  meta?: Record<string, unknown> | null;
+}
+
+export interface TeamsoCalendarPerson {
+  id?: string;
+  name?: string | null;
+  photo?: string | null;
+  departmentId?: string | null;
+  departmentName?: string | null;
+  branchId?: string | null;
+  branchName?: string | null;
+}
+
+/** GET /calendar/events (`end` excluded, at most 92 days). */
+export interface TeamsoCalendarEvents {
+  items?: TeamsoCalendarItem[] | null;
+  people?: TeamsoCalendarPerson[] | null;
+  truncated?: boolean;
+  failedLayers?: string[] | null;
+}
+
+/** POST /calendar/entries body (TMS-5593). Days `yyyy-MM-dd`, times `HH:mm` (Istanbul wall clock). */
+export interface TeamsoCalendarEntryRequest {
+  kind: 'EVENT' | 'REMINDER';
+  title: string;
+  allDay: boolean;
+  startDate: string;
+  endDate: string;
+  startTime?: string;
+  endTime?: string;
+  reminderMinutes?: number;
+}
+
+/** POST /calendar/entries answer. */
+export interface TeamsoCalendarEntry {
+  id?: string;
+  itemId?: string;
+  kind?: string;
+  title?: string | null;
+  allDay?: boolean;
+  startDate?: string | null;
+  startTime?: string | null;
+  endDate?: string | null;
+  endTime?: string | null;
+  reminderMinutes?: number | null;
+}

@@ -33,7 +33,8 @@ test('the workforce tools are six toolsets after payroll, before the generic API
   const at = TOOL_NAMES.indexOf('get_my_attendance_today');
   assert.equal(TOOL_NAMES[at - 1], 'get_payslip_pdf');
   assert.deepEqual(TOOL_NAMES.slice(at, at + all.length), all);
-  assert.equal(TOOL_NAMES[at + all.length], 'find_api_endpoints');
+  // TMS-5601: the calendar toolset sits between these and the generic API tools
+  assert.equal(TOOL_NAMES[at + all.length], 'calendar_layers');
   for (const name of all) assert.match(DEFAULT_INSTRUCTIONS, new RegExp(`\\b${name}\\b`), name);
   assert.match(DEFAULT_INSTRUCTIONS, /"puantaj", "mutabakat"/);
   await withMcp([], async ({ tools }) => {

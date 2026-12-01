@@ -127,3 +127,43 @@ export function toWallClock(value: string | number | number[] | null | undefined
   }
   return toDisplayDateTime(value ?? undefined);
 }
+
+/** TMS-5601: today on the Turkey calendar (`yyyy-MM-dd`), whatever the server's time zone. */
+export function turkeyToday(now: Date = new Date()): string {
+  return istanbulWallClock(now.getTime())!.date;
+}
+
+/** TMS-5601: the time now on the Turkey wall clock (`HH:mm`). */
+export function turkeyClock(now: Date = new Date()): string {
+  return istanbulWallClock(now.getTime())!.time;
+}
+
+/** `yyyy-MM-dd` of a real calendar day as a UTC midnight, or undefined. */
+function dayToUtc(day: string): number | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return undefined;
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const time = Date.UTC(y, m - 1, d);
+  const check = new Date(time);
+  return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d ? time : undefined;
+}
+
+/** True for a real calendar day written as `yyyy-MM-dd` (no 30 February). */
+export function isRealDay(day: string): boolean {
+  return dayToUtc(day) !== undefined;
+}
+
+/** The day `days` after (or before) a `yyyy-MM-dd` day. */
+export function addDays(day: string, days: number): string {
+  const time = dayToUtc(day);
+  if (time === undefined) throw new ToolInputError(`"${day}" is not a real calendar day (yyyy-MM-dd).`);
+  return new Date(time + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Whole days from `from` to `to` (`yyyy-MM-dd`; negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  const a = dayToUtc(from);
+  const b = dayToUtc(to);
+  if (a === undefined || b === undefined) throw new ToolInputError('Days must be real calendar days (yyyy-MM-dd).');
+  return Math.round((b - a) / 86_400_000);
+}
