@@ -40,6 +40,7 @@ const EXPECTED_TOOLS = [
   'list_expense_types', 'list_my_expenses', 'create_expense',
   'list_job_postings', 'list_job_candidates',
   'list_onboarding_candidates',
+  'calendar_layers', 'calendar_events', 'add_reminder',
   'find_api_endpoints', 'list_api_modules', 'describe_api_endpoint', 'call_api_read', 'call_api_write',
   'request_sms_code',
 ];

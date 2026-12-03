@@ -10,6 +10,7 @@ import {
   registerRequestSmsCode,
 } from './api.js';
 import { registerApproveOrRejectLeave, registerListPendingApprovals } from './approvals.js';
+import { registerAddReminder, registerCalendarEvents, registerCalendarLayers } from './calendar.js';
 import { registerGiveBadge, registerListBadges, registerListMyBadges } from './badges.js';
 import { registerListAnnouncements } from './communication.js';
 import {
@@ -150,6 +151,9 @@ const REGISTRARS = {
   list_job_postings: registerListJobPostings,
   list_job_candidates: registerListJobCandidates,
   list_onboarding_candidates: registerListOnboardingCandidates,
+  calendar_layers: registerCalendarLayers,
+  calendar_events: registerCalendarEvents,
+  add_reminder: registerAddReminder,
   find_api_endpoints: registerFindApiEndpoints,
   list_api_modules: registerListApiModules,
   describe_api_endpoint: registerDescribeApiEndpoint,
@@ -225,6 +229,7 @@ export const TOOLSETS = Object.freeze({
   expense: Object.freeze(['list_expense_types', 'list_my_expenses', 'create_expense']),
   ats: Object.freeze(['list_job_postings', 'list_job_candidates']),
   onboarding: Object.freeze(['list_onboarding_candidates']),
+  calendar: Object.freeze(['calendar_layers', 'calendar_events', 'add_reminder']),
   api: Object.freeze([
     'find_api_endpoints',
     'list_api_modules',
@@ -359,6 +364,9 @@ export {
   registerListJobPostings,
   registerListJobCandidates,
   registerListOnboardingCandidates,
+  registerCalendarLayers,
+  registerCalendarEvents,
+  registerAddReminder,
   registerFindApiEndpoints,
   registerListApiModules,
   registerDescribeApiEndpoint,

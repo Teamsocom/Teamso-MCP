@@ -1428,3 +1428,80 @@ export const onboardingCandidatesOutputSchema = {
   total: z.number(),
   truncated: z.boolean(),
 };
+
+// ------------------------------------------------------- TMS-5601: calendar
+
+const calendarScopeSchema = z.enum(['me', 'team', 'all']);
+
+export const calendarLayersOutputSchema = {
+  layers: z.array(z.object({
+    code: z.string(),
+    name: z.string(),
+    scopes: z.array(calendarScopeSchema),
+    defaultOn: z.boolean(),
+  })),
+  scopes: z.array(calendarScopeSchema),
+  canCreate: z.object({
+    reminder: z.boolean(),
+    event: z.boolean(),
+    eventDepartment: z.boolean(),
+    eventCompany: z.boolean(),
+  }),
+  zone: z.string(),
+};
+
+const calendarEntrySchema = z.object({
+  id: z.string(),
+  layer: z.string(),
+  title: z.string(),
+  allDay: z.boolean(),
+  startDate: z.string(),
+  endDate: z.string(),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  days: z.number(),
+  continued: z.boolean(),
+  person: z.object({ id: z.string(), name: z.string() }).optional(),
+  status: z.string(),
+  masked: z.boolean(),
+  location: z.string().optional(),
+  description: z.string().optional(),
+  details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+
+export const calendarEventsOutputSchema = {
+  start: z.string(),
+  end: z.string(),
+  scope: calendarScopeSchema,
+  requestedScope: calendarScopeSchema,
+  layers: z.array(z.string()),
+  unknownLayers: z.array(z.string()),
+  person: z.string().optional(),
+  matchedPeople: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+  days: z.array(z.object({
+    date: z.string(),
+    entries: z.array(calendarEntrySchema),
+  })),
+  total: z.number(),
+  shown: z.number(),
+  truncated: z.boolean(),
+  failedLayers: z.array(z.string()),
+  message: z.string().optional(),
+};
+
+export const reminderOutputSchema = {
+  submitted: z.boolean(),
+  reminder: z.object({
+    id: z.string().optional(),
+    itemId: z.string().optional(),
+    title: z.string(),
+    date: z.string(),
+    time: z.string().optional(),
+    allDay: z.boolean(),
+    reminderMinutes: z.number(),
+    remindAt: z.string(),
+  }),
+  warnings: z.array(z.string()),
+  message: z.string(),
+  nextAction: nextActionSchema.optional(),
+};
