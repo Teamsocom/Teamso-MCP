@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { TeamsoClient } from '../client.js';
 import type { TeamsoLeave } from '../types.js';
-import { parseWallClock } from '../utils/dates.js';
+import { parseWallClock, wallClockAsWritten } from '../utils/dates.js';
 import {
   escapeCell,
   formatDateRange,
@@ -526,9 +526,9 @@ export function registerChangeLeaveRequest(server: McpServer, client: TeamsoClie
           daysBack?: number; closedPayrollPeriods?: string[]; applyAtOnce?: boolean;
         };
         const preview = compactPreview({
-          newStart: p.new?.startDate,
-          newEnd: p.new?.endDate,
-          newReturnToWork: p.new?.returnToWorkDate,
+          newStart: wallClockAsWritten(p.new?.startDate),
+          newEnd: wallClockAsWritten(p.new?.endDate),
+          newReturnToWork: wallClockAsWritten(p.new?.returnToWorkDate),
           newWorkingDays: typeof p.new?.days === 'number' ? roundDays(p.new.days) : undefined,
           daysBackToBalance: roundDays(Number(p.daysBack ?? 0)),
           closedPayrollPeriods: Array.isArray(p.closedPayrollPeriods) ? p.closedPayrollPeriods : [],

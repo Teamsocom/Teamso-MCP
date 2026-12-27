@@ -1,5 +1,6 @@
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { isRealDay } from '../utils/dates.js';
 
 /** Reads Teamso data; safe to retry. */
 export const READ_ONLY: ToolAnnotations = {
@@ -35,6 +36,7 @@ export const leaveDateSchema = (edge: 'start' | 'end') => z.string()
   .trim()
   .min(10)
   .max(25)
+  .refine(value => !/^\d{4}-\d{2}-\d{2}/.test(value) || isRealDay(value.slice(0, 10)), 'is not a real calendar day')
   .describe(edge === 'start'
     ? 'First day of leave, Turkey local time: `yyyy-MM-dd` (starts at the shift start, 09:00 by default) or `yyyy-MM-dd HH:mm`.'
     : 'Last day of leave, Turkey local time: `yyyy-MM-dd` (ends at the shift end, 18:00 by default) or `yyyy-MM-dd HH:mm`.');

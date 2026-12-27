@@ -473,6 +473,20 @@ test('change_leave_request previews without a code and sends the change with it'
     const sentCall = calls.find(request => request.method === 'POST' && request.path === '/leave-change/l-9');
     assert.deepEqual(sentCall.body, { kind: 'EARLY_RETURN', returnDate: '2026-12-09', reason: 'Erken döndüm' });
   });
+  // TMS-6380: the API writes the wall clock with a +00:00; the preview reads like the "Now" line, never shifted
+  const stamped = ['POST /leave-change/l-9/preview', () => envelope({
+    kind: 'RESCHEDULE', new: { startDate: '2026-12-28T09:00:00.000+00:00', endDate: '2027-01-04T18:00:00.000+00:00', returnToWorkDate: '2027-01-05T09:00:00.000+00:00', days: 5 },
+    daysBack: 0, closedPayrollPeriods: [], applyAtOnce: false,
+  })];
+  await withMcp([approvedList, stamped], async ({ call }) => {
+    const moved = await call('change_leave_request', { leave_id: 'l-9', kind: 'RESCHEDULE', start_date: '2026-12-28', end_date: '2027-01-04' });
+    assert.match(textOf(moved), /After:\*\* 2026-12-28 09:00 → 2027-01-04 18:00 \(5 days\)/);
+    assert.equal(moved.structuredContent.preview.newStart, '2026-12-28 09:00');
+    assert.equal(moved.structuredContent.preview.newReturnToWork, '2027-01-05 09:00');
+    const unreal = await call('change_leave_request', { leave_id: 'l-9', kind: 'RESCHEDULE', start_date: '2026-02-30', end_date: '2026-03-04' });
+    assert.equal(unreal.isError, true);
+    assert.match(textOf(unreal), /not a real calendar day/);
+  });
   const refused = ['POST /leave-change/l-9/preview', () => json({ code: 0, message: 'OVERLAP', message_code: 'INVALID_INPUT_PARAMETERS' }, 400)];
   await withMcp([approvedList, refused], async ({ call }) => {
     const result = await call('change_leave_request', { leave_id: 'l-9', kind: 'RESCHEDULE', start_date: '2026-12-14', end_date: '2026-12-15' });
@@ -757,6 +771,11 @@ test('send_goals_to_approval posts the id list', async () => {
     assert.equal(result.isError, true);
     assert.match(textOf(result), /draft \(`PENDING`\)/);
   });
+  for (const [code, text] of [['WEIGHT_TOTAL_MUST_BE_100', /add up to 100%/], ['MINIMUM_GOAL_COUNT_NOT_REACHED', /needs more goals/]]) {
+    await withMcp([['POST /user-goal/send-to-approval', () => hardFailure(code, 'INVALID_DATA')]], async ({ call }) => {
+      assert.match(textOf(await call('send_goals_to_approval', { goal_ids: ['g-1'] })), text);
+    });
+  }
 });
 
 test('approve_goal approves and explains NOT_AUTHORIZED_TO_APPROVE', async () => {
