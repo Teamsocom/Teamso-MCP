@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_INSTRUCTIONS, TOOLSETS, TOOL_NAMES } from '../dist/server.js';
+import { addDays, turkeyClock, turkeyToday } from '../dist/utils/dates.js';
 import { VALID_OTP, envelope, hardFailure, json, softFailure, textOf, withMcp } from './helpers.mjs';
+
+const daysFromToday = days => addDays(turkeyToday(), days);
 
 /** Calls to exactly this path (no prefix match: `/pdks-qr/corrections` is not `/pdks-qr/corrections/me`). */
 function exact(calls, method, path) {
@@ -169,11 +172,12 @@ test('list_my_missed_scans lists the gaps, the requests and the limits, and sugg
 
 test('request_missed_scan previews without sending, sends with confirm, and explains refusals', async () => {
   let refusal = null;
-  const routes = [['POST /pdks-qr/corrections', call => (refusal ? refused(refusal)
+  const day = daysFromToday(-3);
+  const routes = [['GET /pdks-qr/corrections/me', () => envelope(MY_CORRECTIONS)], ['POST /pdks-qr/corrections', call => (refusal ? refused(refusal)
     : envelope({ id: 'cr-9', day: call.body.day, type: call.body.type, status: 'PENDING', reason: call.body.reason },
       'INSERT_SUCCESS'))]];
   await withMcp(routes, async ({ call, calls }) => {
-    const args = { day: '2026-11-13', type: 'CHECK_OUT', time: '18:05', reason: 'FORGOT' };
+    const args = { day, type: 'CHECK_OUT', time: '18:05', reason: 'FORGOT' };
     const preview = await call('request_missed_scan', args);
     assert.notEqual(preview.isError, true, textOf(preview));
     assert.equal(preview.structuredContent.submitted, false);
@@ -195,6 +199,33 @@ test('request_missed_scan previews without sending, sends with confirm, and expl
     assert.equal(noNote.isError, true);
     assert.match(textOf(noNote), /note/);
     assert.equal(exact(calls, 'POST', '/pdks-qr/corrections').length, 2);
+  });
+});
+
+test('request_missed_scan refuses in the preview what the API would refuse after the confirmation', async () => {
+  await withMcp([['GET /pdks-qr/corrections/me', () => envelope(MY_CORRECTIONS)]], async ({ call, calls }) => {
+    const ask = (day, time = '09:05') => call('request_missed_scan', { day, type: 'CHECK_IN', time, reason: 'FORGOT' });
+    const refusedWith = async (pattern, ...args) => {
+      const result = await ask(...args);
+      assert.equal(result.isError, true, textOf(result));
+      assert.match(textOf(result), pattern);
+    };
+    await refusedWith(/not a real calendar day/, '2026-02-30');
+    await refusedWith(/outside the period/, daysFromToday(1));
+    await refusedWith(/outside the period/, daysFromToday(-8));
+    const lastDay = await ask(daysFromToday(-7));
+    assert.notEqual(lastDay.isError, true, 'the last allowed day is previewed');
+    if (turkeyClock() < '23:58') await refusedWith(/in the future/, daysFromToday(0), '23:59');
+    assert.equal(exact(calls, 'POST', '/pdks-qr/corrections').length, 0);
+  });
+});
+
+test('create_expense refuses a receipt date that is not in the calendar before the SMS code', async () => {
+  await withMcp([], async ({ call, calls }) => {
+    const result = await call('create_expense', { title: 'Ziyaret', receipts: [{ expense_type_id: 'et-1', amount: 100, date: '2026-02-30', description: 'Taksi' }] });
+    assert.equal(result.isError, true);
+    assert.match(textOf(result), /not a real calendar day/);
+    assert.equal(calls.length, 0);
   });
 });
 

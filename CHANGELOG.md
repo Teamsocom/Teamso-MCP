@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased (1.8.0)
+## 1.8.1
+
+### Fixed (TMS-6380)
+
+- `change_leave_request`: the new days of the preview are written like the current ones (`2026-12-28 09:00`); the API's
+  `+00:00` made assistants read them three hours late.
+- A day that is not in the calendar (30 February) is refused in every tool before a preview or an SMS code.
+- `request_missed_scan`: the preview refuses a time in the future and a day outside `limits.maxDaysBack`, as the API
+  would after the confirmation.
+- `send_goals_to_approval`: `WEIGHT_TOTAL_MUST_BE_100` and `MINIMUM_GOAL_COUNT_NOT_REACHED` are explained in plain words.
+
+## 1.8.0
 
 The calendar tools call `GET /calendar/layers`, `GET /calendar/events` (TMS-5590) and `POST /calendar/entries`
 (TMS-5593), new in the Teamso API with the calendar epic (TMS-5589). Against an older API, or with the calendar

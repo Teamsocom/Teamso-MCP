@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { TeamsoClient } from '../client.js';
 import type { TeamsoScanCorrection } from '../types.js';
-import { toWallClock } from '../utils/dates.js';
+import { addDays, turkeyClock, turkeyToday, toWallClock } from '../utils/dates.js';
 import { markdownTable } from '../utils/format.js';
 import { apiErrorResult, errorResult, toolResult, type ApiErrorHints } from '../utils/results.js';
 import { compact, optionalNumber, optionalString } from '../utils/structured.js';
@@ -290,7 +290,7 @@ export function registerRequestMissedScan(server: McpServer, client: TeamsoClien
     {
       title: 'Report a missed scan',
       description: 'Ask the caller\'s manager to add a PDKS check-in or check-out the caller forgot to scan. Without '
-        + '`confirm: true` it only previews the request; with it the request goes to the manager, who approves or '
+        + '`confirm: true` it only checks the day and previews the request; with it the request goes to the manager, who approves or '
         + `rejects it. The day must be within the company's limits. ${PDKS_EMPLOYEE}`,
       inputSchema: {
         day: daySchema('Day of the movement, Turkey local time (yyyy-MM-dd).'),
@@ -312,6 +312,13 @@ export function registerRequestMissedScan(server: McpServer, client: TeamsoClien
       }
       try {
         if (!confirm) {
+          const today = turkeyToday();
+          if (day === today && time > turkeyClock()) return errorResult(CORRECTION_REFUSALS.FUTURE_TIME!);
+          const { limits } = await client.getMyScanCorrections(extra.signal);
+          const maxDaysBack = optionalNumber(limits?.maxDaysBack);
+          if (day > today || (maxDaysBack !== undefined && day < addDays(today, -maxDaysBack))) {
+            return errorResult(CORRECTION_REFUSALS.OUT_OF_RANGE!);
+          }
           const message = `A ${type === 'CHECK_IN' ? 'check-in' : 'check-out'} at ${time} on ${day} would be sent to `
             + 'your manager for approval. Nothing was sent yet.';
           return toolResult(`## Missed scan preview\n\n${message}`, {

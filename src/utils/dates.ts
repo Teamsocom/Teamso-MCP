@@ -128,6 +128,17 @@ export function toWallClock(value: string | number | number[] | null | undefined
   return toDisplayDateTime(value ?? undefined);
 }
 
+/**
+ * TMS-6380: an API `Date` that already carries the Turkey wall clock (the leave change preview answers
+ * `2026-12-28T09:00:00.000+00:00` for 09:00 in Turkey) as `yyyy-MM-dd HH:mm`. The offset is dropped, never applied.
+ */
+export function wallClockAsWritten(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const match = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(value.trim());
+  if (!match) return value;
+  return match[2] ? `${match[1]} ${match[2]}` : match[1];
+}
+
 /** TMS-5601: today on the Turkey calendar (`yyyy-MM-dd`), whatever the server's time zone. */
 export function turkeyToday(now: Date = new Date()): string {
   return istanbulWallClock(now.getTime())!.date;

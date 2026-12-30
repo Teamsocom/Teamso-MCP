@@ -4,12 +4,14 @@
 import { z } from 'zod';
 import { TeamsoApiError } from '../client.js';
 import type { TeamsoPdksPerson } from '../types.js';
+import { isRealDay } from '../utils/dates.js';
 import type { ApiErrorHints } from '../utils/results.js';
 
-/** `yyyy-MM-dd`. */
+/** `yyyy-MM-dd`, a day of the calendar (30 February is refused before anything is previewed, TMS-6380). */
 export const daySchema = (description: string) => z.string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a day as yyyy-MM-dd')
+  .refine(isRealDay, 'is not a real calendar day')
   .describe(description);
 
 /**

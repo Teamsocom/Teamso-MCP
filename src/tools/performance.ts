@@ -68,6 +68,10 @@ const GOAL_HINTS: ApiErrorHints = {
     GOAL_NOT_IN_VALID_STATUS_FOR_MANAGER_VALUE: 'The manager value cannot be entered at this goal\'s current status.',
     ACTUAL_VALUE_OR_TEXT_REQUIRED: 'Send either a numeric value or a text value.',
     NO_GOALS_IN_APPROVAL_PROCESS: 'This employee has no goal evaluation waiting for approval in that period.',
+    WEIGHT_TOTAL_MUST_BE_100: 'The weights of all your goals in this period must add up to 100%. Check the total with '
+      + '`list_my_goals`.',
+    MINIMUM_GOAL_COUNT_NOT_REACHED: 'This period needs more goals than you have. Add the missing goals, then send them '
+      + 'together.',
     USER_ID_REQUIRED: 'The goal owner (`user_id`) is required.',
     INVALID_SCALE_CRITERION: `\`scale_criterion\` must be one of ${SCALE_CRITERIA.join(', ')}.`,
     USER_NOT_FOUND: 'No such employee exists in your company. Find the id with `search_employees`.',
