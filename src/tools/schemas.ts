@@ -1321,6 +1321,7 @@ export const expenseTypesOutputSchema = {
     maxAmount: z.number().optional(),
     description: z.string().optional(),
     allowLimitOverrun: z.boolean().optional(),
+    receiptRequired: z.boolean().optional(),
   })),
 };
 
