@@ -298,7 +298,7 @@ or admin.
 
 | Tool | Description |
 |------|-------------|
-| `list_expense_types` | Active expense types with id, currency and the most per receipt |
+| `list_expense_types` | Active expense types with id, currency, the most per receipt and whether a receipt file is required |
 | `list_my_expenses` | Your expense groups with status, totals and approval step; `scope: "approval"` for the groups you approve |
 | `create_expense` | Create a group with receipts (optional photo or PDF) and send it for approval: preview, `send_sms_code: true`, then `otp_code` |
 

@@ -468,6 +468,28 @@ test('list_expense_types maps the types and treats GET_ERROR as an empty list', 
   });
 });
 
+test('expense types that need a receipt file: listed, and refused in the preview without one (TMS-6973)', async () => {
+  const types = [
+    { id: 'et-taxi', name: 'Taksi', status: true, maxAmount: -1, currency: 'TRY', receiptRequired: true },
+    { id: 'et-tip', name: 'Bahşiş', status: true, maxAmount: -1, currency: 'TRY', receiptRequired: false },
+  ];
+  const line = { amount: 50, date: '2026-11-12', description: 'Yol' };
+  await withMcp(expenseRoutes({ types }), async ({ call, calls }) => {
+    const list = await call('list_expense_types');
+    assert.deepEqual(list.structuredContent.expenseTypes.map(t => t.receiptRequired), [true, false]);
+    assert.match(textOf(list), /required[\s\S]*optional/);
+
+    const refused = await call('create_expense', { title: 'x', receipts: [
+      { ...line, expense_type_id: 'et-taxi' }, { ...line, expense_type_id: 'et-tip' },
+    ], send_sms_code: true });
+    assert.deepEqual(refused.structuredContent.problems, ['Receipt 1: Taksi needs a receipt file (photo or PDF).']);
+    assert.equal(exact(calls, 'GET', '/sms/generateToken').length, 0);
+
+    const fine = await call('create_expense', { title: 'x', receipts: [{ ...line, expense_type_id: 'et-tip' }] });
+    assert.deepEqual(fine.structuredContent.problems, []);
+  });
+});
+
 test('list_my_expenses maps statuses and sends scope and status', async () => {
   const page = {
     items: [{ id: 'eg-1', title: 'İzmir ziyareti', status: 'EXPENSE_APPROVAL_PROCESS', owner: { id: 'u-1', fullName: 'Ayşe Yılmaz' },
@@ -492,7 +514,7 @@ test('list_my_expenses maps statuses and sends scope and status', async () => {
 
 function expenseRoutes(state = {}) {
   return [
-    ['GET /expense-type/listAllByActive', () => envelope(EXPENSE_TYPES)],
+    ['GET /expense-type/listAllByActive', () => envelope(state.types ?? EXPENSE_TYPES)],
     ['GET /file-upload/my-uploads/expenseForm', () => envelope(state.leftovers ?? [])],
     ['POST /expense-form', () => envelope({ id: 'eg-new', status: 'EXPENSE_PENDING' }, 'INSERT_SUCCESS')],
     ['POST /file-upload/expenseForm', () => envelope({ fileName: 'x.jpg' }, 'INSERT_SUCCESS')],

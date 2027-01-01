@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.2
+
+### Added (TMS-6973)
+
+- `list_expense_types`: `receiptRequired` says whether a receipt of the type needs a file.
+- `create_expense`: the preview refuses a receipt without a file when its type requires one, before the SMS code is
+  used, as the API does when the group is sent. Against an older API the field is missing and nothing changes.
+
 ## 1.8.1
 
 ### Fixed (TMS-6380)

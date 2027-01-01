@@ -1371,6 +1371,8 @@ export interface TeamsoExpenseType {
   currency?: string | null;
   description?: string | null;
   allowLimitOverrun?: boolean | null;
+  /** TMS-6973: a receipt of this type needs a file before its group is sent. Missing on an older API. */
+  receiptRequired?: boolean | null;
 }
 
 /** GET /expense-management/groups item. */

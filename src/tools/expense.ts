@@ -58,8 +58,8 @@ export function registerListExpenseTypes(server: McpServer, client: TeamsoClient
     'list_expense_types',
     {
       title: 'List expense types',
-      description: 'The active expense types of the caller\'s company with their ids, the currency each one takes '
-        + `and the most a single receipt may be. ${EXPENSE_USER}`,
+      description: 'The active expense types of the caller\'s company with their ids, the currency each one takes, '
+        + `the most a single receipt may be and whether a receipt file is required. ${EXPENSE_USER}`,
       inputSchema: {},
       outputSchema: expenseTypesOutputSchema,
       annotations: READ_ONLY,
@@ -74,12 +74,14 @@ export function registerListExpenseTypes(server: McpServer, client: TeamsoClient
           maxAmount: typeMax(type),
           description: optionalString(type.description ?? undefined),
           allowLimitOverrun: typeof type.allowLimitOverrun === 'boolean' ? type.allowLimitOverrun : undefined,
+          receiptRequired: typeof type.receiptRequired === 'boolean' ? type.receiptRequired : undefined,
         }));
         if (expenseTypes.length === 0) {
           return toolResult('No active expense type is set up. Ask your expense manager.', { expenseTypes });
         }
-        const table = markdownTable(['Expense type', 'Id', 'Currency', 'Max per receipt'],
-          expenseTypes.map(type => [type.name, `\`${type.id}\``, type.currency ?? 'any', type.maxAmount ?? '-']));
+        const table = markdownTable(['Expense type', 'Id', 'Currency', 'Max per receipt', 'Receipt file'],
+          expenseTypes.map(type => [type.name, `\`${type.id}\``, type.currency ?? 'any', type.maxAmount ?? '-',
+            type.receiptRequired === undefined ? '-' : type.receiptRequired ? 'required' : 'optional']));
         return toolResult(`## Expense types\n\n${table}`, { expenseTypes });
       } catch (error) {
         return apiErrorResult(error, EXPENSE_HINTS);
@@ -178,7 +180,8 @@ const receiptSchema = z.object({
   tax_rate: z.number().min(0).max(100).default(0).describe('VAT rate in percent (default 0).'),
   paid_by: z.enum(['employee', 'company_card']).default('employee')
     .describe('employee (default; paid back to the employee) or company_card.'),
-  file: fileSchema.optional().describe('The receipt photo or PDF (at most 10 MB).'),
+  file: fileSchema.optional()
+    .describe('The receipt photo or PDF (at most 10 MB). Needed when the expense type has receiptRequired true.'),
 });
 
 type ReceiptInput = z.infer<typeof receiptSchema>;
@@ -190,7 +193,7 @@ export function registerCreateExpense(server: McpServer, client: TeamsoClient): 
       title: 'Create an expense',
       description: 'Create an expense group for the caller with one or more receipts and send it into the expense '
         + 'approval process. Sending is signed with a timestamp, so it needs the SMS code: without `otp_code` it only '
-        + 'checks the receipts against the expense types (currency, most per receipt) and previews the group (with '
+        + 'checks the receipts against the expense types (currency, most per receipt, receipt file) and previews the group (with '
         + '`send_sms_code: true` it also sends the code); with `otp_code` it creates and sends the group. A group over '
         + 'a department limit is sent only with `acknowledge_limit_overrun: true`; a blocked one is not created. '
         + EXPENSE_USER,
@@ -232,6 +235,10 @@ export function registerCreateExpense(server: McpServer, client: TeamsoClient): 
             if (data.byteLength === 0) problems.push(`Receipt ${n}: the file is not valid base64.`);
             else if (data.byteLength > MAX_RECEIPT_FILE_BYTES) problems.push(`Receipt ${n}: the file is larger than 10 MB.`);
             else file = { filename: receipt.file.filename, contentType: receipt.file.content_type, data: new Uint8Array(data) };
+          }
+          // Teamso refuses the group when it is sent; an older API does not return the field and does not check.
+          if (!receipt.file && type?.receiptRequired === true) {
+            problems.push(`Receipt ${n}: ${type.name ?? 'this type'} needs a receipt file (photo or PDF).`);
           }
           files.push(file);
           return compact({
@@ -357,6 +364,8 @@ export function registerCreateExpense(server: McpServer, client: TeamsoClient): 
           byCode: {
             ...smsHints('create_expense').byCode,
             EXPENSE_TYPE_NOT_FOUND: 'One of the expense types is not active any more. List the expense types again.',
+            EXPENSE_RECEIPT_FILE_REQUIRED: 'A receipt has no file and its expense type requires one. Add the photo or '
+              + 'PDF, or pick a type that does not need a receipt.',
             INVALID_DATA: 'A receipt is over the most its expense type allows per receipt.',
             INVALID_FORMAT: 'A receipt\'s currency does not match its expense type.',
             TEXT_LIMIT_ERROR: 'The description can be at most 500 characters.',
